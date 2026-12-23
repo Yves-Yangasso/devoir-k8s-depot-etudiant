@@ -1,0 +1,9 @@
+matricule  : 41123397
+empreinte  : n° 2
+date (UTC) : 2026-12-23 20:20:36
+machine    : 192.168.1.3 — Darwin 27.0.0
+contexte   : docker-desktop
+namespace  : ex-41123397 (uid 9446d498-8634-46d9-a9fe-b3909b8bba87)
+nœuds      : docker-desktop=192.168.65.3 uid=8fa6d4ca-02c1-46ae-83f3-a9248cd565a1 créé=2026-05-08T20:59:11Z 
+kubelet    : v1.34.1
+EMPREINTE  : ad6ab6e1cd93

@@ -1,0 +1,923 @@
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.apple.com/kb/HT208050.
+[?1034hbash-3.2$ source scripts/params.sh 41123397
+==== Paramètres personnels — matricule 41123397 ====
+Namespace .............. ex-41123397
+Réplicas de l'API ...... 3
+Limite mémoire API ..... 96Mi
+NodePort front ......... 30497
+NodePort Adminer ....... 31497
+Base PostgreSQL ........ isi_41123397
+Couleur du front ....... darkorange
+Nœud ................... docker-desktop
+Accès aux NodePorts .... http://127.0.0.1:<port>
+[20:08:40 41123397@192 devoir-k8s-depot-etudiant]$ ./scripts/setup-cluster.sh
+== Contexte et nœuds
+docker-desktop
+NAME             STATUS   ROLES           AGE    VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE         KERNEL-VERSION    CONTAINER-RUNTIME
+docker-desktop   Ready    control-plane   228d   v1.34.1   192.168.65.3   <none>        Docker Desktop   7.0.14-linuxkit   docker://29.8.2
+NAME                 PROVISIONER          RECLAIMPOLICY   VOLUMEBINDINGMODE   ALLOWVOLUMEEXPANSION   AGE
+hostpath (default)   docker.io/hostpath   Delete          Immediate           false                  228d
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+metrics-server   1/1     1            1           28d
+Cluster prêt. metrics-server peut mettre 1 à 2 minutes avant de fournir des mesures.
+[20:08:48 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/00-namespace.yaml
+namespace/ex-41123397 created
+[20:08:53 41123397@192 devoir-k8s-depot-etudiant]$ ./scripts/empreinte.sh 1
+matricule  : 41123397
+empreinte  : n° 1
+date (UTC) : 2026-12-23 20:09:01
+machine    : 192.168.1.3 — Darwin 27.0.0
+contexte   : docker-desktop
+namespace  : ex-41123397 (uid d5250038-3df6-4382-97e4-3483b13e6942)
+nœuds      : docker-desktop=192.168.65.3 uid=8fa6d4ca-02c1-46ae-83f3-a9248cd565a1 créé=2026-05-08T20:59:11Z 
+kubelet    : v1.34.1
+EMPREINTE  : 8006475e6733
+[20:09:01 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/01-quota.yaml -f k8s/02-config.yaml
+resourcequota/quota created
+limitrange/limites created
+configmap/etudiant created
+[20:09:19 41123397@192 devoir-k8s-depot-etudiant]$ bash k8s/02-secret.sh
+Mot de passe PostgreSQL : 
+secret/db-secret created
+[20:09:54 41123397@192 devoir-k8s-depot-etudiant]$ kubectl describe resourcequota,limitrange
+Name:                   quota
+Namespace:              ex-41123397
+Resource                Used  Hard
+--------                ----  ----
+limits.memory           0     3Gi
+persistentvolumeclaims  0     2
+pods                    0     20
+requests.cpu            0     1
+requests.memory         0     1Gi
+
+
+Name:       limites
+Namespace:  ex-41123397
+Type        Resource  Min  Max  Default Request  Default Limit  Max Limit/Request Ratio
+----        --------  ---  ---  ---------------  -------------  -----------------------
+Container   memory    -    -    32Mi             128Mi          -
+Container   cpu       -    -    20m              -              -
+[20:10:02 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get secret db-secret -o yaml
+apiVersion: v1
+data:
+  POSTGRES_DB: aXNpXzQxMTIzMzk3
+  POSTGRES_PASSWORD: ********
+  POSTGRES_USER: aXNp
+kind: Secret
+metadata:
+  creationTimestamp: "2026-12-23T20:09:54Z"
+  name: db-secret
+  namespace: ex-41123397
+  resourceVersion: "5676377"
+  uid: c14578e7-307b-421b-ada2-e4b4491291e2
+type: Opaque
+[20:10:07 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get secret db-secret -o jsonpath='{.data.POSTGRES_USER}' | base64 -d; echo
+isi
+[20:10:12 41123397@192 devoir-k8s-depot-etudiant]$ 
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.apple.com/kb/HT208050.
+[?1034hbash-3.2$ source scripts/params.sh 41123397
+==== Paramètres personnels — matricule 41123397 ====
+Namespace .............. ex-41123397
+Réplicas de l'API ...... 3
+Limite mémoire API ..... 96Mi
+NodePort front ......... 30497
+NodePort Adminer ....... 31497
+Base PostgreSQL ........ isi_41123397
+Couleur du front ....... darkorange
+Nœud ................... docker-desktop
+Accès aux NodePorts .... http://127.0.0.1:<port>
+[20:14:23 41123397@192 devoir-k8s-depot-etudiant]$ kubectl delete -f k8s/10-api.yaml
+deployment.apps "api" deleted from ex-41123397 namespace
+service "api" deleted from ex-41123397 namespace
+horizontalpodautoscaler.autoscaling "api" deleted from ex-41123397 namespace
+[20:14:28 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/10-api.yaml
+deployment.apps/api created
+service/api created
+horizontalpodautoscaler.autoscaling/api created
+[20:14:32 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/10-api.yaml
+deployment.apps/api unchanged
+service/api unchanged
+horizontalpodautoscaler.autoscaling/api unchanged
+[20:14:47 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api
+deployment "api" successfully rolled out
+[20:14:52 41123397@192 devoir-k8s-depot-etudiant]$ kubectl set env deploy/api VERSION=2
+deployment.apps/api env updated
+[20:15:00 41123397@192 devoir-k8s-depot-etudiant]$ kubectl annotate deploy/api --overwrite kubernetes.io/change-cause="v2 : VERSION=2"
+deployment.apps/api annotated
+[20:15:05 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api
+deployment "api" successfully rolled out
+[20:15:09 41123397@192 devoir-k8s-depot-etudiant]$ kubectl set image deploy/api api=registry.k8s.io/e2e-test-images/agnhost:2.40-isi
+deployment.apps/api image updated
+[20:15:13 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api --timeout=60s
+Waiting for deployment "api" rollout to finish: 1 out of 3 new replicas have been updated...
+error: timed out waiting for the condition
+[20:16:17 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods -l app=api -o wide
+NAME                   READY   STATUS             RESTARTS   AGE   IP           NODE             NOMINATED NODE   READINESS GATES
+api-594c474b4c-wsdz6   0/1     ImagePullBackOff   0          68s   10.1.2.213   docker-desktop   <none>           <none>
+api-f55c77d5c-c82lr    1/1     Running            0          78s   10.1.2.212   docker-desktop   <none>           <none>
+api-f55c77d5c-gtg95    1/1     Running            0          79s   10.1.2.211   docker-desktop   <none>           <none>
+api-f55c77d5c-j2l7p    1/1     Running            0          81s   10.1.2.210   docker-desktop   <none>           <none>
+[20:16:21 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout undo deploy/api
+Warning: resource deployments/api was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/api rolled back
+[20:16:26 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api
+deployment "api" successfully rolled out
+[20:16:30 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout history deploy/api
+deployment.apps/api 
+REVISION  CHANGE-CAUSE
+1         v1 : VERSION=1
+3         v2 : VERSION=2
+4         v2 : VERSION=2
+
+[20:16:34 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods -l app=api -o jsonpath='{.items[*].status.qosClass}'; echo
+Burstable Burstable Burstable
+[20:16:39 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get hpa
+NAME   REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+api    Deployment/api   cpu: 2%/60%   3         6         3          2m12s
+[20:16:44 41123397@192 devoir-k8s-depot-etudiant]$ kubectl top pods
+NAME                  CPU(cores)   MEMORY(bytes)   
+api-f55c77d5c-c82lr   1m           7Mi             
+api-f55c77d5c-gtg95   1m           6Mi             
+api-f55c77d5c-j2l7p   1m           5Mi             
+[20:16:48 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get deploy,pods -o wide -l app=api
+NAME                  READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                         SELECTOR
+deployment.apps/api   3/3     3            3           2m36s   api          registry.k8s.io/e2e-test-images/agnhost:2.40   app=api
+
+NAME                      READY   STATUS    RESTARTS   AGE    IP           NODE             NOMINATED NODE   READINESS GATES
+pod/api-f55c77d5c-c82lr   1/1     Running   0          2m5s   10.1.2.212   docker-desktop   <none>           <none>
+pod/api-f55c77d5c-gtg95   1/1     Running   0          2m6s   10.1.2.211   docker-desktop   <none>           <none>
+pod/api-f55c77d5c-j2l7p   1/1     Running   0          2m8s   10.1.2.210   docker-desktop   <none>           <none>
+[20:17:08 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/20-front.yaml
+configmap/front-site created
+deployment.apps/front created
+service/front created
+[20:17:13 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/front
+deployment "front" successfully rolled out
+[20:17:21 41123397@192 devoir-k8s-depot-etudiant]$ for i in $(seq 1 8); do curl -s http://$NODE_IP:$NODEPORT_FRONT/api/hostname; echo; done
+api-f55c77d5c-gtg95
+api-f55c77d5c-gtg95
+api-f55c77d5c-j2l7p
+api-f55c77d5c-j2l7p
+api-f55c77d5c-j2l7p
+api-f55c77d5c-c82lr
+api-f55c77d5c-j2l7p
+api-f55c77d5c-gtg95
+[20:17:27 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods -l app=api
+NAME                  READY   STATUS    RESTARTS   AGE
+api-f55c77d5c-c82lr   1/1     Running   0          2m27s
+api-f55c77d5c-gtg95   1/1     Running   0          2m28s
+api-f55c77d5c-j2l7p   1/1     Running   0          2m30s
+[20:17:30 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get endpointslices -o wide -l kubernetes.io/service-name=api
+NAME        ADDRESSTYPE   PORTS   ENDPOINTS                          AGE
+api-tqgd9   IPv4          8080    10.1.2.210,10.1.2.211,10.1.2.212   3m5s
+[20:17:37 41123397@192 devoir-k8s-depot-etudiant]$ kubectl run dns --rm -it --restart=Never --image=public.ecr.aws/docker/library/busybox:1.36 --  nslookup api.$NS.svc.cluster.local
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+
+Name:	api.ex-41123397.svc.cluster.local
+Address: 10.103.193.241
+
+pod "dns" deleted from ex-41123397 namespace
+[20:17:47 41123397@192 devoir-k8s-depot-etudiant]$ <h1>ISI-Shop — devoir Kubernetes — Version 2</h1>
+bash: syntax error near unexpected token `newline'
+[20:17:52 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/20-front.yaml
+configmap/front-site unchanged
+deployment.apps/front unchanged
+service/front unchanged
+[20:17:59 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout restart deploy/front
+deployment.apps/front restarted
+[20:18:08 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/front
+Waiting for deployment "front" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "front" rollout to finish: 1 old replicas are pending termination...
+deployment "front" successfully rolled out
+[20:18:12 41123397@192 devoir-k8s-depot-etudiant]$ sed -i '' 's|Kubernetes</h1>|Kubernetes — Version 2</h1>|' k8s/20-front.yaml
+[20:19:08 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/20-front.yaml
+configmap/front-site configured
+deployment.apps/front unchanged
+service/front unchanged
+[20:19:13 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout restart deploy/front
+deployment.apps/front restarted
+[20:19:39 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/front
+deployment "front" successfully rolled out
+[20:19:52 41123397@192 devoir-k8s-depot-etudiant]$ kubectl delete ns $NS --wait
+namespace "ex-41123397" deleted
+[20:20:15 41123397@192 devoir-k8s-depot-etudiant]$ kubectl delete ns $NS --wait
+Error from server (NotFound): namespaces "ex-41123397" not found
+[20:20:21 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/00-namespace.yaml && bash k8s/02-secret.sh
+namespace/ex-41123397 created
+Mot de passe PostgreSQL : 
+secret/db-secret created
+[20:20:29 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/ && ./scripts/empreinte.sh 2
+namespace/ex-41123397 unchanged
+resourcequota/quota created
+limitrange/limites created
+configmap/etudiant created
+deployment.apps/api created
+service/api created
+horizontalpodautoscaler.autoscaling/api created
+configmap/front-site created
+deployment.apps/front created
+service/front created
+matricule  : 41123397
+empreinte  : n° 2
+date (UTC) : 2026-12-23 20:20:36
+machine    : 192.168.1.3 — Darwin 27.0.0
+contexte   : docker-desktop
+namespace  : ex-41123397 (uid 9446d498-8634-46d9-a9fe-b3909b8bba87)
+nœuds      : docker-desktop=192.168.65.3 uid=8fa6d4ca-02c1-46ae-83f3-a9248cd565a1 créé=2026-05-08T20:59:11Z 
+kubelet    : v1.34.1
+EMPREINTE  : ad6ab6e1cd93
+[20:20:36 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api && kubectl rollout status deploy/front
+deployment "api" successfully rolled out
+deployment "front" successfully rolled out
+[20:20:48 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get all
+NAME                         READY   STATUS    RESTARTS   AGE
+pod/api-856fcdc574-4qjdg     1/1     Running   0          17s
+pod/api-856fcdc574-kqkrg     1/1     Running   0          17s
+pod/api-856fcdc574-nnfsc     1/1     Running   0          17s
+pod/front-844789bdbd-fdjbd   1/1     Running   0          17s
+pod/front-844789bdbd-gzz7g   1/1     Running   0          17s
+
+NAME            TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
+service/api     ClusterIP   10.103.152.203   <none>        8080/TCP       17s
+service/front   NodePort    10.99.215.160    <none>        80:30497/TCP   17s
+
+NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api     3/3     3            3           17s
+deployment.apps/front   2/2     2            2           17s
+
+NAME                               DESIRED   CURRENT   READY   AGE
+replicaset.apps/api-856fcdc574     3         3         3       17s
+replicaset.apps/front-844789bdbd   2         2         2       17s
+
+NAME                                      REFERENCE        TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: <unknown>/60%   3         6         3          17s
+[20:20:53 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get all
+NAME                         READY   STATUS    RESTARTS   AGE
+pod/api-856fcdc574-4qjdg     1/1     Running   0          31s
+pod/api-856fcdc574-kqkrg     1/1     Running   0          31s
+pod/api-856fcdc574-nnfsc     1/1     Running   0          31s
+pod/front-844789bdbd-fdjbd   1/1     Running   0          31s
+pod/front-844789bdbd-gzz7g   1/1     Running   0          31s
+
+NAME            TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
+service/api     ClusterIP   10.103.152.203   <none>        8080/TCP       31s
+service/front   NodePort    10.99.215.160    <none>        80:30497/TCP   31s
+
+NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api     3/3     3            3           31s
+deployment.apps/front   2/2     2            2           31s
+
+NAME                               DESIRED   CURRENT   READY   AGE
+replicaset.apps/api-856fcdc574     3         3         3       31s
+replicaset.apps/front-844789bdbd   2         2         2       31s
+
+NAME                                      REFERENCE        TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/api   Deployment/api   cpu: <unknown>/60%   3         6         3          31s
+[20:21:07 41123397@192 devoir-k8s-depot-etudiant]$ mv ../k8s-plus-tard/* k8s/
+[20:21:17 41123397@192 devoir-k8s-depot-etudiant]$ 
+[20:21:36 41123397@192 devoir-k8s-depot-etudiant]$ 
+[20:21:37 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/30-postgres.yaml
+[33;1mWarning:[0m spec.SessionAffinity is ignored for headless services
+service/postgres created
+statefulset.apps/postgres created
+deployment.apps/adminer created
+service/adminer created
+[20:21:38 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status sts/postgres
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+[20:22:10 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/adminer
+Waiting for deployment "adminer" rollout to finish: 0 of 1 updated replicas are available...
+deployment "adminer" successfully rolled out
+[20:22:37 41123397@192 devoir-k8s-depot-etudiant]$ kubectl exec postgres-0 -- psql -U isi -d $DB_NAME -c "CREATE TABLE notes(id serial, auteur tex t, cree timestamptz DEFAULT now());"
+CREATE TABLE
+[20:22:43 41123397@192 devoir-k8s-depot-etudiant]$ kubectl exec postgres-0 -- psql -U isi -d $DB_NAME -c "INSERT INTO notes(auteur) VALUES ('Jean  Yves Yowane YANGASSO');"
+INSERT 0 1
+[20:22:47 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get sts,pvc,pv
+NAME                        READY   AGE
+statefulset.apps/postgres   1/1     74s
+
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-postgres-0   Bound    pvc-863d92ef-3364-48b9-a17d-f85b72cfbb3d   1Gi        RWO            hostpath       <unset>                 74s
+
+NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                         STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+persistentvolume/pvc-863d92ef-3364-48b9-a17d-f85b72cfbb3d   1Gi        RWO            Delete           Bound    ex-41123397/data-postgres-0   hostpath       <unset>                          75s
+[20:22:53 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods -o wide
+NAME                     READY   STATUS    RESTARTS   AGE     IP           NODE             NOMINATED NODE   READINESS GATES
+adminer-549bd7c7-rtsq4   1/1     Running   0          85s     10.1.2.227   docker-desktop   <none>           <none>
+api-856fcdc574-4qjdg     1/1     Running   0          2m27s   10.1.2.222   docker-desktop   <none>           <none>
+api-856fcdc574-kqkrg     1/1     Running   0          2m27s   10.1.2.223   docker-desktop   <none>           <none>
+api-856fcdc574-nnfsc     1/1     Running   0          2m27s   10.1.2.221   docker-desktop   <none>           <none>
+front-844789bdbd-fdjbd   1/1     Running   0          2m27s   10.1.2.224   docker-desktop   <none>           <none>
+front-844789bdbd-gzz7g   1/1     Running   0          2m27s   10.1.2.225   docker-desktop   <none>           <none>
+postgres-0               1/1     Running   0          85s     10.1.2.226   docker-desktop   <none>           <none>
+[20:23:03 41123397@192 devoir-k8s-depot-etudiant]$ kubectl delete pod postgres-0
+pod "postgres-0" deleted from ex-41123397 namespace
+[20:24:14 41123397@192 devoir-k8s-depot-etudiant]$ kubectl wait --for=condition=Ready pod/postgres-0 --timeout=120s
+pod/postgres-0 condition met
+[20:24:17 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pod postgres-0 -o wide
+NAME         READY   STATUS    RESTARTS   AGE   IP           NODE             NOMINATED NODE   READINESS GATES
+postgres-0   1/1     Running   0          7s    10.1.2.228   docker-desktop   <none>           <none>
+[20:24:21 41123397@192 devoir-k8s-depot-etudiant]$ kubectl exec postgres-0 -- psql -U isi -d $DB_NAME -c "SELECT * FROM notes;"
+ id |          auteur           |             cree              
+----+---------------------------+-------------------------------
+  1 | Jean Yves Yowane YANGASSO | 2026-12-23 20:22:47.508677+00
+(1 row)
+
+[20:24:29 41123397@192 devoir-k8s-depot-etudiant]$ ./scripts/panne.sh
+deployment.apps/worker created
+Composant « worker » déployé dans ex-41123397 à 20:24:52. À vous de jouer.
+[20:24:52 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods -l app=worker
+NAME                      READY   STATUS                       RESTARTS   AGE
+worker-5f479fcdb9-qjblv   0/1     CreateContainerConfigError   0          4s
+[20:24:56 41123397@192 devoir-k8s-depot-etudiant]$ kubectl describe pod -l app=worker
+Name:             worker-5f479fcdb9-qjblv
+Namespace:        ex-41123397
+Priority:         0
+Service Account:  default
+Node:             docker-desktop/192.168.65.3
+Start Time:       Wed, 23 Dec 2026 20:24:52 +0000
+Labels:           app=worker
+                  pod-template-hash=5f479fcdb9
+Annotations:      <none>
+Status:           Pending
+IP:               10.1.2.229
+IPs:
+  IP:           10.1.2.229
+Controlled By:  ReplicaSet/worker-5f479fcdb9
+Containers:
+  worker:
+    Container ID:  
+    Image:         public.ecr.aws/docker/library/busybox:1.36
+    Image ID:      
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      sh
+      -c
+      touch /tmp/pret; while true; do echo "traitement $(date +%T)"; sleep 5; done
+    State:          Waiting
+      Reason:       CreateContainerConfigError
+    Ready:          False
+    Restart Count:  0
+    Limits:
+      memory:  32Mi
+    Requests:
+      cpu:      10m
+      memory:   16Mi
+    Readiness:  exec [cat /tmp/pret] delay=0s timeout=1s period=5s #success=1 #failure=3
+    Environment:
+      TOKEN:  <set to the key 'TOKEN' in secret 'worker-secret'>  Optional: false
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-qrfxw (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-qrfxw:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age              From               Message
+  ----     ------     ----             ----               -------
+  Normal   Scheduled  9s               default-scheduler  Successfully assigned ex-41123397/worker-5f479fcdb9-qjblv to docker-desktop
+  Normal   Pulled     8s (x2 over 9s)  kubelet            spec.containers{worker}: Container image "public.ecr.aws/docker/library/busybox:1.36" already present on machine
+  Warning  Failed     8s (x2 over 9s)  kubelet            spec.containers{worker}: Error: couldn't find key TOKEN in Secret ex-41123397/worker-secret
+[20:25:02 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get secret worker-secret -o yaml
+apiVersion: v1
+data:
+  token: ************************
+kind: Secret
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","data":{"token":"************************"},"kind":"Secret","metadata":{"annotations":{},"name":"worker-secret","namespace":"ex-41123397"}}
+  creationTimestamp: "2026-12-23T20:24:52Z"
+  name: worker-secret
+  namespace: ex-41123397
+  resourceVersion: "5679281"
+  uid: 100fb741-2867-427a-8692-011b680d46bf
+type: Opaque
+[20:25:07 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/50-worker.yaml
+deployment.apps/worker configured
+[20:25:13 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/worker
+deployment "worker" successfully rolled out
+[20:25:18 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods -l app=worker
+NAME                      READY   STATUS    RESTARTS   AGE
+worker-865888585c-jq7wf   1/1     Running   0          10s
+[20:25:23 41123397@192 devoir-k8s-depot-etudiant]$ kubectl logs deploy/worker --tail=5
+traitement 20:25:14
+traitement 20:25:19
+traitement 20:25:24
+[20:25:27 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/40-rbac.yaml -f k8s/41-netpol.yaml
+serviceaccount/auditeur created
+role.rbac.authorization.k8s.io/lecture created
+rolebinding.rbac.authorization.k8s.io/auditeur-lecture created
+networkpolicy.networking.k8s.io/refus-par-defaut created
+networkpolicy.networking.k8s.io/front-public created
+networkpolicy.networking.k8s.io/adminer-public created
+networkpolicy.networking.k8s.io/api-depuis-front created
+networkpolicy.networking.k8s.io/postgres-depuis-adminer created
+[20:25:31 41123397@192 devoir-k8s-depot-etudiant]$ SA=system:serviceaccount:$NS:auditeur
+[20:25:36 41123397@192 devoir-k8s-depot-etudiant]$ kubectl auth can-i list pods --as=$SA
+yes
+[20:25:40 41123397@192 devoir-k8s-depot-etudiant]$ kubectl auth can-i delete pods --as=$SA
+no
+[20:25:46 41123397@192 devoir-k8s-depot-etudiant]$ kubectl auth can-i get secrets --as=$SA
+no
+[20:25:50 41123397@192 devoir-k8s-depot-etudiant]$ kubectl run test --rm -it --restart=Never --image=public.ecr.aws/docker/library/busybox:1.36 --  wget -qO- -T 3 http://api:8080/hostname
+api-856fcdc574-nnfscpod "test" deleted from ex-41123397 namespace
+[20:25:58 41123397@192 devoir-k8s-depot-etudiant]$ kubectl exec deploy/front -- wget -qO- -T 3 http://api:8080/hostname
+api-856fcdc574-4qjdg[20:26:01 41123397@192 devoir-k8s-depot-etudiant]$ curl -s -o /dev/null -w '%{http_code}\n' http://$NODE_IP:$NODEPORT_FRONT/
+200
+[20:26:05 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/60-expert.yaml
+deployment.apps/api configured
+deployment.apps/front configured
+horizontalpodautoscaler.autoscaling/api configured
+poddisruptionbudget.policy/api created
+poddisruptionbudget.policy/front created
+[20:26:32 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api && kubectl rollout status deploy/front
+Waiting for deployment "api" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 2 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+deployment "front" successfully rolled out
+[20:26:44 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods,pdb
+NAME                          READY   STATUS    RESTARTS   AGE
+pod/adminer-549bd7c7-rtsq4    1/1     Running   0          5m9s
+pod/api-f8fb8bcf7-7h5mx       1/1     Running   0          15s
+pod/api-f8fb8bcf7-c8pzj       1/1     Running   0          6s
+pod/api-f8fb8bcf7-qtcg7       1/1     Running   0          12s
+pod/api-f8fb8bcf7-tlq4h       1/1     Running   0          8s
+pod/front-79f8f659dd-pb26k    1/1     Running   0          15s
+pod/front-79f8f659dd-xtv8v    1/1     Running   0          10s
+pod/postgres-0                1/1     Running   0          2m33s
+pod/worker-865888585c-jq7wf   1/1     Running   0          94s
+
+NAME                               MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api     3               N/A               1                     15s
+poddisruptionbudget.policy/front   1               N/A               1                     15s
+[20:26:47 41123397@192 devoir-k8s-depot-etudiant]$ kubectl set env deploy/api VERSION=3
+deployment.apps/api env updated
+[20:27:18 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+[20:27:25 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout restart deploy/front
+deployment.apps/front restarted
+[20:27:28 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/front
+Waiting for deployment "front" rollout to finish: 1 old replicas are pending termination...
+deployment "front" successfully rolled out
+[20:27:33 41123397@192 devoir-k8s-depot-etudiant]$ kubectl drain $NOEUD --pod-selector='app in (api,front)' --ignore-daemonsets --delete-emptydir- data --timeout=90s
+node/docker-desktop cordoned
+evicting pod ex-41123397/front-79f8f659dd-xtv8v
+evicting pod ex-41123397/api-55dcb74868-h24ls
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+evicting pod ex-41123397/front-69d47c7b4d-s56fq
+evicting pod ex-41123397/front-79f8f659dd-pb26k
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/front-79f8f659dd-pb26k evicted
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/front-79f8f659dd-xtv8v evicted
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/api-55dcb74868-h24ls evicted
+pod/front-69d47c7b4d-s56fq evicted
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+evicting pod ex-41123397/api-55dcb74868-k5tlx
+evicting pod ex-41123397/api-55dcb74868-d6jmh
+evicting pod ex-41123397/api-55dcb74868-hjxtp
+There are pending pods in node "docker-desktop" when an error occurred: [error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397": global timeout reached: 1m30s]
+pod/api-55dcb74868-d6jmh
+pod/api-55dcb74868-hjxtp
+pod/api-55dcb74868-k5tlx
+pod/front-69d47c7b4d-j928k
+error: unable to drain node "docker-desktop" due to error: [error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397": global timeout reached: 1m30s], continuing command...
+There are pending nodes to be drained:
+ docker-desktop
+error when evicting pods/"front-69d47c7b4d-j928k" -n "ex-41123397": global timeout reached: 1m30s
+error when evicting pods/"api-55dcb74868-k5tlx" -n "ex-41123397": global timeout reached: 1m30s
+error when evicting pods/"api-55dcb74868-d6jmh" -n "ex-41123397": global timeout reached: 1m30s
+error when evicting pods/"api-55dcb74868-hjxtp" -n "ex-41123397": global timeout reached: 1m30s
+[20:29:10 41123397@192 devoir-k8s-depot-etudiant]$ kubectl uncordon $NOEUD
+node/docker-desktop uncordoned
+[20:29:14 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api && kubectl rollout status deploy/front
+deployment "api" successfully rolled out
+deployment "front" successfully rolled out
+[20:29:19 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods,pdb
+NAME                          READY   STATUS    RESTARTS   AGE
+pod/adminer-549bd7c7-rtsq4    1/1     Running   0          7m44s
+pod/api-55dcb74868-2k82l      1/1     Running   0          103s
+pod/api-55dcb74868-d6jmh      1/1     Running   0          2m2s
+pod/api-55dcb74868-hjxtp      1/1     Running   0          2m
+pod/api-55dcb74868-k5tlx      1/1     Running   0          2m1s
+pod/front-69d47c7b4d-j928k    1/1     Running   0          111s
+pod/front-69d47c7b4d-mjhs4    1/1     Running   0          103s
+pod/postgres-0                1/1     Running   0          5m8s
+pod/worker-865888585c-jq7wf   1/1     Running   0          4m9s
+
+NAME                               MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api     3               N/A               1                     2m50s
+poddisruptionbudget.policy/front   1               N/A               1                     2m50s
+[20:29:22 41123397@192 devoir-k8s-depot-etudiant]$ 
+[20:30:22 41123397@192 devoir-k8s-depot-etudiant]$ 
+[20:30:22 41123397@192 devoir-k8s-depot-etudiant]$ 
+[20:30:22 41123397@192 devoir-k8s-depot-etudiant]$ kubectl set env deploy/api VERSION=3
+[20:30:24 41123397@192 devoir-k8s-depot-etudiant]$ kubectl apply -f k8s/60-expert.yaml
+deployment.apps/api configured
+deployment.apps/front unchanged
+horizontalpodautoscaler.autoscaling/api unchanged
+poddisruptionbudget.policy/api configured
+poddisruptionbudget.policy/front configured
+[20:30:34 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+[20:30:40 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods,pdb
+NAME                          READY   STATUS        RESTARTS   AGE
+pod/adminer-549bd7c7-rtsq4    1/1     Running       0          9m5s
+pod/api-55dcb74868-2k82l      1/1     Terminating   0          3m4s
+pod/api-55dcb74868-d6jmh      1/1     Terminating   0          3m23s
+pod/api-55dcb74868-hjxtp      1/1     Terminating   0          3m21s
+pod/api-55dcb74868-k5tlx      1/1     Terminating   0          3m22s
+pod/api-f8fb8bcf7-28dcv       1/1     Running       0          7s
+pod/api-f8fb8bcf7-4r6nc       1/1     Running       0          9s
+pod/api-f8fb8bcf7-bmvll       1/1     Running       0          5s
+pod/api-f8fb8bcf7-vd7tc       1/1     Running       0          4s
+pod/front-69d47c7b4d-j928k    1/1     Running       0          3m12s
+pod/front-69d47c7b4d-mjhs4    1/1     Running       0          3m4s
+pod/postgres-0                1/1     Running       0          6m29s
+pod/worker-865888585c-jq7wf   1/1     Running       0          5m30s
+
+NAME                               MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api     3               N/A               1                     4m11s
+poddisruptionbudget.policy/front   1               N/A               1                     4m11s
+[20:30:43 41123397@192 devoir-k8s-depot-etudiant]$ kubectl set env deploy/api VERSION=3
+deployment.apps/api env updated
+[20:30:57 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 3 out of 4 new replicas have been updated...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+[20:31:04 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout restart deploy/front
+deployment.apps/front restarted
+[20:31:06 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/front
+deployment "front" successfully rolled out
+[20:31:12 41123397@192 devoir-k8s-depot-etudiant]$ kubectl drain $NOEUD --pod-selector='app in (api,front)' --ignore-daemonsets --delete-emptydir- data --timeout=90s
+node/docker-desktop cordoned
+evicting pod ex-41123397/front-69d47c7b4d-mjhs4
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8vf6f
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/front-69d47c7b4d-j928k
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/front-6589d44c77-4w2vv
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/front-69d47c7b4d-mjhs4 evicted
+pod/front-69d47c7b4d-j928k evicted
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-zcpww
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-8szn6
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/front-6589d44c77-748nd
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/api-55dcb74868-8vf6f evicted
+pod/front-6589d44c77-4w2vv evicted
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-zcpww
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/front-6589d44c77-748nd
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-zcpww
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-8szn6
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-zcpww
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8szn6
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-8szn6
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-8szn6
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8szn6
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/api-55dcb74868-8szn6
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod ex-41123397/api-55dcb74868-zcpww
+evicting pod ex-41123397/front-6589d44c77-748nd
+evicting pod ex-41123397/api-55dcb74868-fkfx8
+evicting pod ex-41123397/api-55dcb74868-8szn6
+There are pending pods in node "docker-desktop" when an error occurred: [error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397": global timeout reached: 1m30s]
+pod/api-55dcb74868-8szn6
+pod/api-55dcb74868-fkfx8
+pod/api-55dcb74868-zcpww
+pod/front-6589d44c77-748nd
+error: unable to drain node "docker-desktop" due to error: [error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397": global timeout reached: 1m30s, error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397": global timeout reached: 1m30s], continuing command...
+There are pending nodes to be drained:
+ docker-desktop
+error when evicting pods/"api-55dcb74868-zcpww" -n "ex-41123397": global timeout reached: 1m30s
+error when evicting pods/"front-6589d44c77-748nd" -n "ex-41123397": global timeout reached: 1m30s
+error when evicting pods/"api-55dcb74868-fkfx8" -n "ex-41123397": global timeout reached: 1m30s
+error when evicting pods/"api-55dcb74868-8szn6" -n "ex-41123397": global timeout reached: 1m30s
+[20:32:48 41123397@192 devoir-k8s-depot-etudiant]$ kubectl uncordon $NOEUD
+node/docker-desktop uncordoned
+[20:32:55 41123397@192 devoir-k8s-depot-etudiant]$ kubectl rollout status deploy/api && kubectl rollout status deploy/front
+deployment "api" successfully rolled out
+deployment "front" successfully rolled out
+[20:33:01 41123397@192 devoir-k8s-depot-etudiant]$ kubectl get pods,pdb
+NAME                          READY   STATUS    RESTARTS   AGE
+pod/adminer-549bd7c7-rtsq4    1/1     Running   0          11m
+pod/api-55dcb74868-8szn6      1/1     Running   0          2m4s
+pod/api-55dcb74868-fkfx8      1/1     Running   0          2m5s
+pod/api-55dcb74868-gk6t9      1/1     Running   0          109s
+pod/api-55dcb74868-zcpww      1/1     Running   0          2m9s
+pod/front-6589d44c77-748nd    1/1     Running   0          118s
+pod/front-6589d44c77-jnfff    1/1     Running   0          109s
+pod/postgres-0                1/1     Running   0          8m52s
+pod/worker-865888585c-jq7wf   1/1     Running   0          7m53s
+
+NAME                               MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api     3               N/A               1                     6m34s
+poddisruptionbudget.policy/front   1               N/A               1                     6m34s
+[20:33:06 41123397@192 devoir-k8s-depot-etudiant]$ exit
+exit
