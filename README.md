@@ -84,6 +84,6 @@ Accès : front sur http://127.0.0.1:30497, Adminer sur http://127.0.0.1:31497.
 
 ## Reste à faire
 
-- [ ] Captures à reprendre : C05, C09, C10, C11, C15, C16, C18, C20
-- [ ] Capture C03 et rapport PDF à ajouter
+- [ ] Captures à reprendre : C05 (première image), C11, C16, C20
+- [ ] Capture C03 sans le mot de passe
 - [ ] `preuves/chronologie.md`
